@@ -940,6 +940,11 @@ tag matches it. The tag must be the version, optionally after a prefix that does
 or `.`, such as `jpo-ode-` or `v`. For version `7.0.0`, the tags `7.0.0`, `v7.0.0` and
 `jpo-ode-7.0.0` all match; `jpo-ode-17.0.0` does not.
 
+In a fork, use a name for the fork as the prefix, such as `cdot-` in `cdot-7.0.0`. Forks trade
+changes with each other, and fetching from another fork brings its tags along. On Maven Central
+the groupId keeps each fork's versions apart, but a tag has only its name, so two forks that both
+tag `jpo-ode-7.0.0` would clash. The usdot-jpo-ode repository keeps the plain `jpo-ode-` prefix.
+
 A pre-release tag must end with `-SNAPSHOT` or a numbered `-SNAPSHOT<n>`. Without the suffix, the
 pre-release would use up the tag the release needs, such as `jpo-ode-7.1.0`, since a tag can't be
 reused. Because a snapshot version can be republished but a tag can't, number successive snapshot
