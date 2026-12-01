@@ -39,10 +39,6 @@
       <organization>Leidos</organization>
     </developer>
     <developer>
-      <id>mcook42</id>
-      <name>Matt Cook</name>
-    </developer>
-    <developer>
       <id>dan-du-car</id>
       <name>Dan Du</name>
       <organization>Leidos</organization>
@@ -50,11 +46,6 @@
     <developer>
       <id>Michael7371</id>
       <name>Michael English</name>
-      <organization>Neaera Consulting</organization>
-    </developer>
-    <developer>
-      <id>TonyEnglish</id>
-      <name>Tony English</name>
       <organization>Neaera Consulting</organization>
     </developer>
     <developer>
@@ -66,10 +57,6 @@
       <id>pmonington</id>
       <name>Paige Monington</name>
       <organization>Trihydro</organization>
-    </developer>
-    <developer>
-      <id>radishco</id>
-      <name>Satish Natarajan</name>
     </developer>
     <developer>
       <id>payneBrandon</id>
@@ -84,10 +71,6 @@
       <id>John-Wiens</id>
       <name>John Wiens</name>
       <organization>Neaera Consulting</organization>
-    </developer>
-    <developer>
-      <id>mwodahl</id>
-      <name>Marc Wodahl</name>
     </developer>
     <developer>
       <id>iyourshaw</id>
