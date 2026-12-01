@@ -27,6 +27,7 @@ After the hotfix branch is created and the code changes are merged, project refe
 2. Tag the master/main branch of the project with a git tag that includes the version number of the hotfix.
 3. Update git submodule references & pom.xml references for dependent projects to point to tagged commits in projects with updated `master/main` branches.
     - jpo-asn-pojos and jpo-ode: update dependent projects after the hotfix is published to Maven Central. For jpo-asn-pojos, update `asn.pojos.version` in the jpo-ode root `pom.xml`. For jpo-ode, update the jpo-ode-* dependency versions.
+    - Downstream Spring Boot projects: set `jackson-bom.version` and `jackson-2-bom.version` to the values in the jpo-ode release's root `pom.xml`. Projects that depend on jpo-asn-pojos directly use the same groupId and version as the jpo-ode release.
 4. Merge `hotfix/(year)-(month)-(day)` branch into `master/main` branch for the dependent projects, and add a git tag with the version number of the hotfix.
 
 #### Create Releases & Docker Images
