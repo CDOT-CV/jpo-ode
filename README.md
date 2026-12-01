@@ -940,6 +940,11 @@ tag matches it. The tag must be the version, optionally after a prefix that does
 or `.`, such as `jpo-ode-` or `v`. For version `7.0.0`, the tags `7.0.0`, `v7.0.0` and
 `jpo-ode-7.0.0` all match; `jpo-ode-17.0.0` does not.
 
+In a fork, use a name for the fork as the prefix, such as `cdot-` in `cdot-7.0.0`. Forks trade
+changes with each other, and fetching from another fork brings its tags along. On Maven Central
+the groupId keeps each fork's versions apart, but a tag has only its name, so two forks that both
+tag `jpo-ode-7.0.0` would clash. The usdot-jpo-ode repository keeps the plain `jpo-ode-` prefix.
+
 A pre-release tag must end with `-SNAPSHOT` or a numbered `-SNAPSHOT<n>`. Without the suffix, the
 pre-release would use up the tag the release needs, such as `jpo-ode-7.1.0`, since a tag can't be
 reused. Because a snapshot version can be republished but a tag can't, number successive snapshot
@@ -966,6 +971,45 @@ Don't promote a pre-release to a release. Its tag points at a commit whose versi
 
 GitHub releases and their tags also trigger the other release workflows, such as the DockerHub
 image build, which only runs in the usdot-jpo-ode repository.
+
+#### Version Numbers
+
+A version such as `7.0.0-alpha3-SNAPSHOT` has three parts:
+
+* `7.0.0` is the version of the next quarterly release.
+* `-alpha3` marks a prerelease version: one published before the quarterly release, for others to
+  try. An alpha is early: its features are still changing, and it is tested by the team that
+  wrote it. A beta is nearly done: its features are complete, and it is tested by outside users.
+  The number counts the prereleases: `-alpha1`, `-alpha2`, and so on.
+* `-SNAPSHOT` marks a snapshot, which can be published again and again, each time replacing the
+  last. A version without `-SNAPSHOT` is permanent and can be published only once.
+
+A prerelease version can be a snapshot or permanent. A snapshot suits active development: the
+latest code can be published without changing the version. A permanent prerelease suits sharing:
+everyone who uses it gets the same code.
+
+The version moves through these steps:
+
+1. During development, use a snapshot of the next prerelease, such as `7.0.0-alpha3-SNAPSHOT`.
+   Publish it as often as needed.
+2. When the code is ready to share, remove `-SNAPSHOT` and publish `7.0.0-alpha3`.
+3. Then raise the number for the next prerelease, to `7.0.0-alpha4-SNAPSHOT`, since
+   `7.0.0-alpha3` can't be published again.
+4. For the quarterly release, remove the qualifier and publish `7.0.0`. To test before the
+   release, you can first publish `7.0.0-SNAPSHOT`.
+5. After the release, start the next version at `7.1.0-alpha1-SNAPSHOT`.
+
+The word "pre-release" means two things here. A prerelease version has an alpha or beta
+qualifier. A GitHub pre-release is a GitHub release marked "Set as a pre-release", and it always
+publishes a snapshot. So a permanent prerelease version is published as a GitHub release, not a
+GitHub pre-release:
+
+| Version                 | Kind                         | Publish on GitHub as | Git tag                          |
+|-------------------------|------------------------------|----------------------|----------------------------------|
+| `7.0.0-alpha3-SNAPSHOT` | Snapshot of a prerelease     | Pre-release          | `jpo-ode-7.0.0-alpha3-SNAPSHOT1` |
+| `7.0.0-alpha3`          | Permanent prerelease         | Release              | `jpo-ode-7.0.0-alpha3`           |
+| `7.0.0-SNAPSHOT`        | Snapshot of the release      | Pre-release          | `jpo-ode-7.0.0-SNAPSHOT1`        |
+| `7.0.0`                 | Release                      | Release              | `jpo-ode-7.0.0`                  |
 
 #### Variables and Secrets
 
