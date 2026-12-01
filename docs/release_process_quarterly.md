@@ -495,6 +495,7 @@ Not applicable
         - [ ] Update the version number in the pom.xml for the jpo-ode-core and jpo-ode-plugins dependencies to match the version number of the corresponding releases. (e.g. 1.0.0)
             - [ ] Spring Boot projects: set `jackson-bom.version` and `jackson-2-bom.version` to the values in the jpo-ode release's root pom.xml
             - [ ] If the project depends on jpo-asn-pojos directly, use the same groupId and version as the jpo-ode release
+            - [ ] First release after Maven Central publishing only: change the jpo-ode-* groupId from `usdot.jpo.ode` to the publisher's groupId (e.g. `io.github.usdot-jpo-ode`) and remove the GitHub Packages repository and credentials
         - [ ] Commit these changes to the `release/(year)-(quarter)` branch & push the changes to the remote repository.
         - [ ] Ensure these changes pass CI/CD checks before continuing.
     - [ ] Merge `release/(year)-(quarter)` branch into `master` branch for the jpo-geojsonconverter project, and create a release with the version number of the release. (e.g. jpo-geojsonconverter-x.x.x)
@@ -564,6 +565,7 @@ Not applicable
         - [ ] Update the version number in the pom.xml for the jpo-ode-core and jpo-ode-plugins dependencies to match the version number of the corresponding releases. (e.g. 1.0.0)
             - [ ] Spring Boot projects: set `jackson-bom.version` and `jackson-2-bom.version` to the values in the jpo-ode release's root pom.xml
             - [ ] If the project depends on jpo-asn-pojos directly, use the same groupId and version as the jpo-ode release
+            - [ ] First release after Maven Central publishing only: change the jpo-ode-* groupId from `usdot.jpo.ode` to the publisher's groupId (e.g. `io.github.usdot-jpo-ode`) and remove the GitHub Packages repository and credentials
         - [ ] Commit these changes to the `release/(year)-(quarter)` branch & push the changes to the remote repository.
         - [ ] Ensure these changes pass CI/CD checks before continuing.
     - [ ] Merge `release/(year)-(quarter)` branch into `master` branch for the jpo-mec-deposit project, and create a release with the version number of the release. (e.g. jpo-mec-deposit-x.x.x)
@@ -632,6 +634,7 @@ Not applicable
         - [ ] Update the version number in the pom.xml files for the jpo-geojsonconverter and jpo-ode-* dependencies to match the version number of the corresponding releases. (e.g. 1.0.0)
             - [ ] Spring Boot projects: set `jackson-bom.version` and `jackson-2-bom.version` to the values in the jpo-ode release's root pom.xml
             - [ ] If the project depends on jpo-asn-pojos directly, use the same groupId and version as the jpo-ode release
+            - [ ] First release after Maven Central publishing only: change the jpo-ode-* groupId from `usdot.jpo.ode` to the publisher's groupId (e.g. `io.github.usdot-jpo-ode`) and remove the GitHub Packages repository and credentials
             - [ ] Update the jpo-conflictmonitor/pom.xml
             - [ ] Update the message-sender/pom.xml
         - [ ] Commit these changes to the `release/(year)-(quarter)` branch & push the changes to the remote repository.
@@ -694,6 +697,7 @@ Not applicable
     - [ ] Update the corresponding version number for the jpo-geojsonconverter and jpo-ode-* dependencies in the pom.xml files of the jpo-deduplicator project. This change will be necessary in the jpo-deduplicator/pom.xml file.
         - [ ] Spring Boot projects: set `jackson-bom.version` and `jackson-2-bom.version` to the values in the jpo-ode release's root pom.xml
         - [ ] If the project depends on jpo-asn-pojos directly, use the same groupId and version as the jpo-ode release
+        - [ ] First release after Maven Central publishing only: change the jpo-ode-* groupId from `usdot.jpo.ode` to the publisher's groupId (e.g. `io.github.usdot-jpo-ode`) and remove the GitHub Packages repository and credentials
     - [ ] Update git submodule references for the ‘jpo-ode’ project to point to tagged commits in projects with updated `master` branches.
         - [ ] Open the jpo-ode project in an IDE.
         - [ ] Navigate to the jpo-utils directory and run `git checkout tags/jpo-utils-x.x.x` to update the submodule reference.
