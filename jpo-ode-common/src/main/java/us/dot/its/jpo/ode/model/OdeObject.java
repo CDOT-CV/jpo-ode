@@ -21,23 +21,23 @@ import us.dot.its.jpo.ode.util.XmlUtils;
 import us.dot.its.jpo.ode.util.XmlUtils.XmlUtilsException;
 
 public class OdeObject implements Serializable {
-   private static final long serialVersionUID = 7514526408925039533L;
+  private static final long serialVersionUID = 7514526408925039533L;
 
-   public String toJson() {
-      return JsonUtils.toJson(this, false);
-   }
+  public String toJson() {
+    return JsonUtils.toJson(this, false);
+  }
 
-   public String toJson(boolean verbose) {
-      return JsonUtils.toJson(this, verbose);
-   }
+  public String toJson(boolean verbose) {
+    return JsonUtils.toJson(this, verbose);
+  }
 
-   public String toXml() throws XmlUtilsException {
-      return XmlUtils.toXmlStatic(this);
-   }
+  public String toXml() throws XmlUtilsException {
+    return XmlUtils.toXmlStatic(this);
+  }
 
-   @Override
-   public String toString() {
-      return this.toJson(false);
-   }
+  @Override
+  public String toString() {
+    return this.toJson(false);
+  }
 
 }
