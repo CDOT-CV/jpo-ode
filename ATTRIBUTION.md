@@ -10,7 +10,7 @@ The developers also wish to acknowledge the following leaders and contributors:
 * US DOT: Ariel Gold
 * Volpe: Kristin Tufte
 * Booz Allen: Ram Kandarpa and Brien Miller
-* TriHydro: Tony English, Shane Zumpf and Kim Perry
+* Trihydro: Tony English, Shane Zumpf and Kim Perry
 * Oakridge National Laboratories: Jason Carter and Aaron Ferber
 
 Thanks to the ITS Joint Program Office for their support of the effort.
