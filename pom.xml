@@ -114,7 +114,7 @@
     <sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
     <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     <sonar.language>java</sonar.language>
-    <asn.pojos.group.id>com.neaeraconsulting</asn.pojos.group.id>
+    <asn.pojos.group.id>io.github.cdot-cv</asn.pojos.group.id>
     <asn.pojos.version>2.0.0-beta2</asn.pojos.version>
     <!-- Jackson 3 version used by the ASN.1 pojo library.  Jackson 3.1 also requires
          jackson-annotations 2.21, which Spring Boot manages through the Jackson 2 BOM.
