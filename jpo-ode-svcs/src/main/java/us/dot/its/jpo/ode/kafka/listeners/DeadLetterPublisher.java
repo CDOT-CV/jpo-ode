@@ -31,7 +31,7 @@ public class DeadLetterPublisher {
     String dlqTopic = dlqName(failedRecord.topic());
 
     ProducerRecord<String, String> deadLetter =
-        new ProducerRecord<>(dlqTopic, failedRecord.key(), failedRecord.value());
+        new ProducerRecord<>(dlqTopic, null, failedRecord.key(), failedRecord.value(), failedRecord.headers());
     deadLetter.headers()
         .add("source-topic", bytes(failedRecord.topic()))
         .add("source-partition", bytes(Integer.toString(failedRecord.partition())))
