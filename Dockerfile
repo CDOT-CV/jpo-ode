@@ -1,4 +1,5 @@
-FROM maven:3.8-eclipse-temurin-21-alpine AS builder
+FROM maven:3.9-eclipse-temurin-25-noble AS builder
+LABEL org.opencontainers.image.authors="583114@bah.com"
 
 WORKDIR /home
 
@@ -16,23 +17,38 @@ RUN mvn --batch-mode dependency:go-offline
 # .dockerignore leaves out build output, secrets and files the build doesn't use
 COPY . .
 
-# Build all the modules (the jpo-asn-pojos library is pulled from Maven Central)
+# Build all the modules (the jpo-asn-pojos and FFMLib dependencies are pulled from Maven Central)
 RUN mvn package -DskipTests
 
-FROM eclipse-temurin:21-jre-alpine
+# Verify wire contracts and a real native decode using the classes produced by this builder.
+# The artifact check and required smoke-test property prevent a missing Linux library from silently
+# turning the native test into a skip.
+RUN test -s /home/jpo-ode-svcs/target/libs/libasnapplication.so \
+    && mvn -pl jpo-ode-svcs -am \
+      -Dtest=SerializationContractTest,FfmlibNativeSmokeTest \
+      -Dsurefire.failIfNoSpecifiedTests=false \
+      -Dffmlib.smoke.required=true test
+
+FROM eclipse-temurin:25-jre-noble
 
 WORKDIR /home
+ENV ODE_FFMLIB_NATIVE_LIBRARY_PATH=/home/libs
 
 COPY --from=builder /home/jpo-ode-svcs/src/main/resources/application.yaml /home
 COPY --from=builder /home/jpo-ode-svcs/src/main/resources/logback.xml /home
 COPY --from=builder /home/jpo-ode-svcs/target/jpo-ode-svcs.jar /home
+COPY --from=builder /home/jpo-ode-svcs/target/libs/libasnapplication.so /home/libs/libasnapplication.so
 COPY ./scripts/startup_jpoode.sh /home
 
-# Upgrade base image packages so cached base layers still get OS security fixes (e.g. brotli-libs, CVE-2026-111497)
-RUN apk --no-cache upgrade \
-    && apk --no-cache add openssh  \
-    && apk --no-cache add openrc  \
-    && rc-update add sshd \
-    && apk add libstdc++
+# Keep the configured Logback path aligned with the resource copied into this image.
+RUN test -s /home/logback.xml \
+    && grep -Fq -- '-Dlogback.configurationFile=/home/logback.xml' /home/startup_jpoode.sh
+
+# Upgrade base image packages so cached base layers still get OS security fixes
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends openssh-server curl \
+    && mkdir -p /run/sshd \
+    && rm -rf /var/lib/apt/lists/*
 
 ENTRYPOINT ["sh", "/home/startup_jpoode.sh"]

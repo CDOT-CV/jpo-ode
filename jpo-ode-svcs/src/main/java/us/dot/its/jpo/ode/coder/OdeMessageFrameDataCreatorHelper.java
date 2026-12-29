@@ -4,9 +4,15 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.core.TokenStreamContext;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.dataformat.xml.XmlMapper;
+import tools.jackson.dataformat.xml.deser.FromXmlParser;
 import us.dot.its.jpo.asn.j2735.r2024.MessageFrame.MessageFrame;
 import us.dot.its.jpo.ode.model.OdeMessageFrameData;
 import us.dot.its.jpo.ode.model.OdeMessageFrameMetadata;
@@ -39,6 +45,48 @@ public class OdeMessageFrameDataCreatorHelper {
   }
 
   /**
+   * Reads the MessageFrame directly from its original payload/data XML path so mixed XML choices
+   * retain their source order during generic subtype binding.
+   *
+   * @param xml The complete ODE XML document
+   * @param simpleXmlMapper The XmlMapper for XML operations
+   * @return The typed MessageFrame
+   * @throws JacksonException If the expected MessageFrame element cannot be read
+   */
+  public static MessageFrame<?> readMessageFrame(String xml, XmlMapper simpleXmlMapper) {
+    try (JsonParser parser = simpleXmlMapper.createParser(xml)) {
+      JsonToken token;
+      while ((token = parser.nextToken()) != null) {
+        if (token == JsonToken.START_OBJECT && parser instanceof FromXmlParser xmlParser
+            && isPayloadDataMessageFrame(xmlParser)) {
+          return simpleXmlMapper.readerFor(MessageFrame.class)
+              .without(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+              .readValue(parser);
+        }
+      }
+      throw MismatchedInputException.from(parser, MessageFrame.class,
+          "MessageFrame was not found at payload/data/MessageFrame");
+    }
+  }
+
+  private static boolean isPayloadDataMessageFrame(FromXmlParser parser) {
+    TokenStreamContext frameField = parser.streamReadContext().getParent();
+    TokenStreamContext dataField = frameField == null ? null : frameField.getParent();
+    TokenStreamContext payloadField = dataField == null ? null : dataField.getParent();
+    TokenStreamContext documentContext = payloadField == null ? null : payloadField.getParent();
+    boolean atDocumentRoot = payloadField != null && (documentContext == null
+        || (documentContext.getParent() == null && documentContext.currentName() == null));
+    return hasName(frameField, "MessageFrame")
+        && hasName(dataField, "data")
+        && hasName(payloadField, "payload")
+        && atDocumentRoot;
+  }
+
+  private static boolean hasName(TokenStreamContext context, String name) {
+    return context != null && name.equals(context.currentName());
+  }
+
+  /**
    * Creates an OdeMessageFrameData object from consumed XML data.
    *
    * <p>IEEE 1609.2 {@code signedDataHeaderInfo} and {@code signatureValidityPeriod} elements are
@@ -49,9 +97,12 @@ public class OdeMessageFrameDataCreatorHelper {
    * @return OdeMessageFrameData object containing the processed data
    * @throws JacksonException if there is an error processing the JSON data
    */
-  public static OdeMessageFrameData createOdeMessageFrameData(String consumedData, 
+  public static OdeMessageFrameData createOdeMessageFrameData(String consumedData,
       XmlMapper simpleXmlMapper) {
-    // Parse the XML into a tree structure first
+    // Bind the MessageFrame from the original XML before mapping metadata through a tree.
+    final MessageFrame<?> messageFrame = readMessageFrame(consumedData, simpleXmlMapper);
+
+    // Parse the XML into a tree structure for metadata and request normalization.
     JsonNode rootNode = simpleXmlMapper.readTree(consumedData);
 
     // Extract the metadata node from the root node
@@ -86,10 +137,6 @@ public class OdeMessageFrameDataCreatorHelper {
       metadata.setReceivedMessageDetails(null);
     }
 
-    // Deserialize the MessageFrame from the XML text, not the tree.  A tree groups repeated
-    // sibling elements, which would reorder SEQUENCE OF CHOICE items.
-    String messageFrameXml = XmlUtils.findXmlContentString(consumedData, "MessageFrame");
-    MessageFrame<?> messageFrame = simpleXmlMapper.readValue(messageFrameXml, MessageFrame.class);
     OdeMessageFramePayload payload = new OdeMessageFramePayload(messageFrame);
     return new OdeMessageFrameData(metadata, payload);
   }

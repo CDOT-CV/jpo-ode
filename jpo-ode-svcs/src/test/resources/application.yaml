@@ -15,10 +15,10 @@ spring:
       client-id: "ode-svcs-consumer"
     admin:
       auto-create: false
-  http:
+  servlet:
     multipart:
-      max-file-size: 1MB
-      max-request-size: 1MB
+      max-file-size: 100MB
+      max-request-size: 100MB
 ode:
   security-services:
     host-ip: "test-host"
@@ -34,7 +34,8 @@ ode:
     brokers: "localhost:4242"
     producer:
       type: "async"
-      acks: "0"
+      # Shared producer settings apply to every test producer; acks=0 can drop sends to new topics.
+      acks: "all"
       retries: 1
       batch-size: 1638
       linger-ms: 2
@@ -81,6 +82,8 @@ ode:
         rsm: "topic.OdeRawEncodedRSMJson"
       sdx-depositor:
         input: "topic.SDWDepositorInput"
+  asn1:
+    codec-mode: ${ODE_ASN1_CODEC_MODE:external}
   receivers:
     generic:
       buffer-size: 8192

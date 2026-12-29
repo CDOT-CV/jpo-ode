@@ -29,6 +29,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.xmlunit.builder.DiffBuilder;
 import org.xmlunit.diff.Diff;
+import us.dot.its.jpo.ode.codec.ffmlib.Asn1CodecModeProperties;
 import us.dot.its.jpo.ode.config.SerializationConfig;
 import us.dot.its.jpo.ode.kafka.topics.Asn1CoderTopics;
 import us.dot.its.jpo.ode.kafka.topics.JsonTopics;
@@ -239,9 +240,10 @@ class TimDepositControllerRegressionTest {
     JsonTopics jsonTopics = new JsonTopics();
     jsonTopics.setTim(ODE_TIM_JSON_TOPIC);
     KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
-    TimDepositController controller = new TimDepositController(asn1CoderTopics, jsonTopics,
+    TimDepositController controller = new TimDepositController(jsonTopics,
         new TimIngestTrackerProperties(), new SecurityServicesProperties(), kafkaTemplate,
-        new SerializationConfig().simpleXmlMapper());
+        new SerializationConfig().simpleXmlMapper(), null, null,
+        new Asn1CodecModeProperties(), asn1CoderTopics);
 
     String response;
     try {
