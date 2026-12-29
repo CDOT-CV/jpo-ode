@@ -45,7 +45,7 @@ import us.dot.its.jpo.ode.udp.controller.UDPReceiverProperties;
 @SpringBootTest(classes = {OdeKafkaProperties.class, UDPReceiverProperties.class,
     KafkaProducerConfig.class, SerializationConfig.class, TestMetricsConfig.class,
     RawEncodedJsonTopics.class, KafkaProperties.class},
-    properties = {"ode.receivers.generic.receiver-port=15461",
+    properties = {"ode.receivers.generic.receiver-port=15471",
         "spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}",
         "ode.kafka.brokers=${spring.embedded.kafka.brokers}",
         "ode.kafka.topics.raw-encoded-json.bsm=topic.GenericIsolationBSM",
