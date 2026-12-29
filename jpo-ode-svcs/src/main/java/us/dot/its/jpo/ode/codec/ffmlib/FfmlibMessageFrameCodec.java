@@ -5,6 +5,8 @@ import io.micrometer.core.instrument.Timer;
 import j2735ffm.AsnEncoding;
 import j2735ffm.MessageFrameCodec;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -96,5 +98,22 @@ public class FfmlibMessageFrameCodec {
 
   /** Native decode result containing UTF-8 JER bytes and their encoding. */
   public record IntermediateDecodeResult(byte[] bytes, IntermediateEncoding encoding) {
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof IntermediateDecodeResult other
+          && encoding == other.encoding
+          && Arrays.equals(bytes, other.bytes);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * Objects.hash(encoding) + Arrays.hashCode(bytes);
+    }
+
+    @Override
+    public String toString() {
+      return "IntermediateDecodeResult[bytes=" + Arrays.toString(bytes)
+          + ", encoding=" + encoding + "]";
+    }
   }
 }

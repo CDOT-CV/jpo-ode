@@ -140,8 +140,9 @@ class GenericReceiverIsolationTest {
     long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
     while (System.nanoTime() < deadline) {
       ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(200));
-      for (ConsumerRecord<String, String> record : records.records(topic)) {
-        return record;
+      var iterator = records.records(topic).iterator();
+      if (iterator.hasNext()) {
+        return iterator.next();
       }
     }
     throw new AssertionError("Timed out awaiting raw record on " + topic);

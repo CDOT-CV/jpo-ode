@@ -1,8 +1,10 @@
 package us.dot.its.jpo.ode.udp;
 
 import java.net.DatagramPacket;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import us.dot.its.jpo.ode.model.Asn1Encoding;
 import us.dot.its.jpo.ode.model.Asn1Encoding.EncodingRule;
@@ -85,6 +87,31 @@ public class UdpHexDecoder {
   private record Asn1PayloadExtraction(
       OdeAsn1Payload payload, String untrimmedPayloadHex, byte[] payloadBytes, byte[] uperBytes,
       boolean signedIeee1609Dot2) {
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof Asn1PayloadExtraction other
+          && signedIeee1609Dot2 == other.signedIeee1609Dot2
+          && Objects.equals(payload, other.payload)
+          && Objects.equals(untrimmedPayloadHex, other.untrimmedPayloadHex)
+          && Arrays.equals(payloadBytes, other.payloadBytes)
+          && Arrays.equals(uperBytes, other.uperBytes);
+    }
+
+    @Override
+    public int hashCode() {
+      int result = Objects.hash(payload, untrimmedPayloadHex, signedIeee1609Dot2);
+      result = 31 * result + Arrays.hashCode(payloadBytes);
+      return 31 * result + Arrays.hashCode(uperBytes);
+    }
+
+    @Override
+    public String toString() {
+      return "Asn1PayloadExtraction[payload=" + payload
+          + ", untrimmedPayloadHex=" + untrimmedPayloadHex
+          + ", payloadBytes=" + Arrays.toString(payloadBytes)
+          + ", uperBytes=" + Arrays.toString(uperBytes)
+          + ", signedIeee1609Dot2=" + signedIeee1609Dot2 + "]";
+    }
   }
 
   /**
@@ -96,6 +123,28 @@ public class UdpHexDecoder {
       byte[] payloadBytes) {
     public UdpDecodeInput(OdeMessageFrameMetadata metadata, byte[] uperBytes) {
       this(metadata, uperBytes, uperBytes);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof UdpDecodeInput other
+          && Objects.equals(metadata, other.metadata)
+          && Arrays.equals(uperBytes, other.uperBytes)
+          && Arrays.equals(payloadBytes, other.payloadBytes);
+    }
+
+    @Override
+    public int hashCode() {
+      int result = Objects.hash(metadata);
+      result = 31 * result + Arrays.hashCode(uperBytes);
+      return 31 * result + Arrays.hashCode(payloadBytes);
+    }
+
+    @Override
+    public String toString() {
+      return "UdpDecodeInput[metadata=" + metadata
+          + ", uperBytes=" + Arrays.toString(uperBytes)
+          + ", payloadBytes=" + Arrays.toString(payloadBytes) + "]";
     }
   }
 

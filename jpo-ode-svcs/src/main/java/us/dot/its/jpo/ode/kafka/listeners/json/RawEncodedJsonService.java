@@ -2,6 +2,8 @@ package us.dot.its.jpo.ode.kafka.listeners.json;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Objects;
 import org.apache.tomcat.util.buf.HexUtils;
 import org.json.JSONObject;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -326,6 +328,23 @@ public class RawEncodedJsonService {
 
   /** Raw UDP input required by the FFMLib decoder. */
   public record FfmDecodeInput(OdeMessageFrameMetadata metadata, byte[] uperBytes) {
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof FfmDecodeInput other
+          && Objects.equals(metadata, other.metadata)
+          && Arrays.equals(uperBytes, other.uperBytes);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * Objects.hash(metadata) + Arrays.hashCode(uperBytes);
+    }
+
+    @Override
+    public String toString() {
+      return "FfmDecodeInput[metadata=" + metadata
+          + ", uperBytes=" + Arrays.toString(uperBytes) + "]";
+    }
   }
 
   /**
