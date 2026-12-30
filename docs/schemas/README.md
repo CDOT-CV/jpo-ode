@@ -17,7 +17,7 @@ The output JSON of the ODE is complex but it is similar to the official standard
 
 Each jpo-ode output object also contains a `schemaVersion`. This value represents the version of the jpo-ode output that the object came from. This version is not intended to be changed except in the scenario of newly added breaking changes to the output. This value is set [here](../../jpo-ode-core/src/main/java/us/dot/its/jpo/ode/model/OdeMsgMetadata.java).
 
-Optional `metadata.certMetadata` carries IEEE 1609.2 signed-data timing (`psid`, generation and expiry times, and certificate validity). It is omitted when no signed-data envelope was present. Adding this field bumps `schemaVersion` to 10.
+Optional `metadata.certMetadata` carries IEEE 1609.2 signed-data timing (`psid`, generation and expiry times, and certificate validity). It is omitted when no signed-data envelope was present, and always in `ffm` codec mode, which does not decode the envelope. Adding this field bumps `schemaVersion` to 10.
 
 ## Testing the schemas
 These schemas can be used for manual validation in the following steps:

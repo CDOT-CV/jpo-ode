@@ -300,9 +300,8 @@ git submodule deinit -f . && git submodule update --recursive --init
   - **The .env files will contain private keys, do not add them to version control.**
   - Log-based alerts are enabled by default in the `sample.env`. If you don't want log messages notifying you when no TIMs were ingested in a specific period of time, 
   you will want to update your `.env` file to set `ODE_TIM_INGEST_MONITORING_ENABLED=false`. See [TimIngestWatcher](jpo-ode-svcs/src/main/java/us/dot/its/jpo/ode/traveler/TimIngestWatcher.java) to see the log-based monitoring provided.
-- Initialize the `jpo-asn-pojos` submodule at its pinned commit and keep both the repository-root
-  `lombok.config` and `jpo-asn-pojos/lombok.config` in the Docker build context. The image builder
-  copies these settings before compilation, then runs JSON/XML contract tests and a required Linux
+- Keep the repository-root `lombok.config` in the Docker build context. The image builder copies it
+  before compilation, then runs JSON/XML contract tests and a required Linux
   FFMLib native smoke test against the classes produced in that image build. A missing or unloadable
   native library fails the build.
 
@@ -430,7 +429,7 @@ FFM confirms each decoded JSON publication before committing its raw input offse
 
 Operational decode failures (native buffer capacity, output encoding, missing codec, and other non-input errors) are not retried, because the native conversion is deterministic and would fail again. A record that fails this way is quarantined with `failure-category=infrastructure`, its offset is committed, and the `ode.ffmlib.infrastructure.quarantined` counter is incremented, so one record cannot block its message type. Alert on that counter: a buffer sized too small for some messages (for example, large MAP or TIM) shows up only there, because successful records in between keep the listener running. When `ODE_FFM_INFRA_HALT_THRESHOLD` consecutive records (default 3) fail this way, the listener checks the codec against a built-in reference message. If the reference message also fails, the fault is treated as systemic: that listener stops, is reported unhealthy, and leaves the current raw record uncommitted. If it decodes, the failures come from the inputs themselves (for example, native errors the classifier does not recognize), so the record is quarantined and the listener continues; malformed input therefore cannot stop a listener. The records quarantined before the stop must be republished to their raw topic after the fix. Resolve the library or buffer configuration problem and restart ODE before raw-topic retention expires. Native input-decoding and constraint failures, plus JSON/model mapping failures, continue through the confirmed quarantine path with their own categories.
 
-Signed UDP packets with a locatable MessageFrame use the same header stripping as the external raw-topic route. FFM decodes the extracted UPER and preserves the existing ASN.1 and security metadata; decoding does not verify the signature. Packets without a locatable MessageFrame still fail parsing and follow the quarantine path.
+Signed UDP packets with a locatable MessageFrame use the same header stripping as the external raw-topic route. FFM decodes the extracted UPER and preserves the existing ASN.1 and security metadata; decoding does not verify the signature. FFM mode does not decode the IEEE 1609.2 envelope, so its output omits `metadata.certMetadata`, which external mode populates for signed messages. Packets without a locatable MessageFrame still fail parsing and follow the quarantine path.
 
 Every ODE producer, including both FFM producers, uses the shared `KAFKA_*` producer settings: `KAFKA_LINGER_MS`, `KAFKA_COMPRESSION_TYPE`, `KAFKA_BATCH_SIZE`, `KAFKA_BUFFER_MEMORY`, `KAFKA_ACKS`, and `KAFKA_RETRIES` (defaults `1`, `zstd`, `16384`, `33554432`, `all`, and `0`). The earlier `ODE_FFM_PRODUCER_LINGER_MS` and `ODE_FFM_PRODUCER_COMPRESSION_TYPE` settings have been removed. Raw-topic routing always uses `acks=all`, idempotence, and at least two retries on the FFM producers because it confirms output before committing raw input; direct routing uses the shared settings unchanged. In FFM mode, raw UDP sends honor `ode.kafka.disabled-topics` and record the `kafka.produced.*` metrics, as in external mode; raw-topic routing refuses to start if one of its raw topics is disabled.
 
@@ -619,7 +618,7 @@ The project can be reopened inside a dev container in VSCode. This environment s
 
 ### Java 25 build and serialization verification
 
-Build with JDK 25 and Maven 3.9 or newer, with the `jpo-asn-pojos` submodule initialized at the commit pinned by this repository. Keep both the root `lombok.config` and `jpo-asn-pojos/lombok.config` in place; they preserve Jackson annotations on generated accessors and prevent duplicate JSON/XML fields.
+Build with JDK 25 and Maven 3.9 or newer. The `jpo-asn-pojos` library is pulled from Maven Central. Keep the root `lombok.config` in place; it preserves Jackson annotations on generated accessors and prevents duplicate JSON/XML fields.
 
 Run `mvn -B clean verify` for the full build and test suite. `docker build -t jpo-ode:verify .` also runs the serialization contract tests and a required Linux FFMLib native smoke test in the builder stage, against classes compiled in that image. The image build fails if the Linux native library is missing or the smoke test cannot load and decode with it.
 

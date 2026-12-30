@@ -363,7 +363,7 @@ An FFM listener confirms the decoded JSON publication before committing its raw 
 
 Operational decode failures (native buffer capacity, output encoding, missing codec, and other non-input errors) are not retried, because the native conversion is deterministic and would fail again. A record that fails this way is quarantined with `failure-category=infrastructure`, its offset is committed, and the `ode.ffmlib.infrastructure.quarantined` counter is incremented, so one record cannot block its message type. Alert on that counter: a buffer sized too small for some messages (for example, large MAP or TIM) shows up only there, because successful records in between keep the listener running. When `ODE_FFM_INFRA_HALT_THRESHOLD` consecutive records (default 3) fail this way, the listener checks the codec against a built-in reference message. If the reference message also fails, the fault is treated as systemic: that listener stops, is reported unhealthy, and leaves the current raw record uncommitted. If it decodes, the failures come from the inputs themselves (for example, native errors the classifier does not recognize), so the record is quarantined and the listener continues; malformed input therefore cannot stop a listener. The records quarantined before the stop must be republished to their raw topic after the fix. Resolve the library or buffer configuration problem and restart ODE before raw-topic retention expires. Native input-decoding and constraint failures, plus JSON/model mapping failures, continue through the confirmed quarantine path with their own categories.
 
-Signed UDP packets with a locatable MessageFrame use the same header stripping as the external raw-topic route. FFM decodes the extracted UPER and preserves the existing ASN.1 and security metadata; decoding does not verify the signature. Packets without a locatable MessageFrame still fail parsing and follow the quarantine path.
+Signed UDP packets with a locatable MessageFrame use the same header stripping as the external raw-topic route. FFM decodes the extracted UPER and preserves the existing ASN.1 and security metadata; decoding does not verify the signature. FFM mode does not decode the IEEE 1609.2 envelope, so its output omits `metadata.certMetadata`, which external mode populates for signed messages. Packets without a locatable MessageFrame still fail parsing and follow the quarantine path.
 
 Every ODE producer, including both FFM producers, uses the shared `KAFKA_*` producer settings: `KAFKA_LINGER_MS`, `KAFKA_COMPRESSION_TYPE`, `KAFKA_BATCH_SIZE`, `KAFKA_BUFFER_MEMORY`, `KAFKA_ACKS`, and `KAFKA_RETRIES` (defaults `1`, `zstd`, `16384`, `33554432`, `all`, and `0`). The earlier `ODE_FFM_PRODUCER_LINGER_MS` and `ODE_FFM_PRODUCER_COMPRESSION_TYPE` settings have been removed. Raw-topic routing always uses `acks=all`, idempotence, and at least two retries on the FFM producers because it confirms output before committing raw input; direct routing uses the shared settings unchanged. In FFM mode, raw UDP sends honor `ode.kafka.disabled-topics` and record the `kafka.produced.*` metrics, as in external mode; raw-topic routing refuses to start if one of its raw topics is disabled.
 
@@ -382,10 +382,9 @@ Both codec modes forward all ten supported message types from imported logs. As 
 #### 6.6.3 - Build and Deploy Procedure
 
 Follow the steps in jpo-ode/README.md [Installation](../README.md#3-installation) section for building
-and deploying the JPO-ODE services. Build with JDK 25 and Maven 3.9 or newer, and initialize the
-`jpo-asn-pojos` submodule at the commit pinned by this repository. Preserve both the repository-root
-`lombok.config` and `jpo-asn-pojos/lombok.config`; the Docker builder copies both before compiling
-the generated ASN.1 classes and ODE modules.
+and deploying the JPO-ODE services. Build with JDK 25 and Maven 3.9 or newer. The
+`jpo-asn-pojos` library is pulled from Maven Central. Preserve the repository-root `lombok.config`;
+the Docker builder copies it before compiling the ODE modules.
 
 Run `mvn -B clean verify` for the complete local verification. A Docker image build also runs the
 serialization contract tests and a required Linux FFMLib native decode smoke test in its builder
