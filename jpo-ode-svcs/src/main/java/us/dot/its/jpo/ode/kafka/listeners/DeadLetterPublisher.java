@@ -38,7 +38,8 @@ public class DeadLetterPublisher {
         .add("source-offset", bytes(Long.toString(failedRecord.offset())))
         .add("source-timestamp", bytes(Long.toString(failedRecord.timestamp())))
         .add("failure-type", bytes(e.getClass().getName()))
-        .add("failure-message", bytes(String.valueOf(e.getMessage())));
+        .add("failure-message",
+            bytes(String.valueOf(NestedExceptionUtils.getMostSpecificCause(e).getMessage())));
 
     kafkaTemplate.send(deadLetter).whenComplete((result, ex) -> {
       if (ex != null) {
