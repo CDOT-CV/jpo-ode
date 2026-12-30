@@ -76,7 +76,6 @@ class UdpHexDecoderTest {
     assertEquals(0, receivedBytes[receivedBytes.length - 1]);
     assertEquals(exampleBSMHexString, ((OdeHexByteArray) payload.getData()).getBytes());
   }
-
   /**
    * metadata.asn1 must use the same uppercase hex as {@link OdeHexByteArray} / {@link CodecUtils}
    * so JSON matches approval fixtures and TIM start flags (e.g. {@code 001f}) still match during
