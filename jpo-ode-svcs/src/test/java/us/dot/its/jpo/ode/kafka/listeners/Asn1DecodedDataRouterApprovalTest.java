@@ -47,7 +47,8 @@ import us.dot.its.jpo.ode.udp.controller.UDPReceiverProperties;
         UDPReceiverProperties.class,
         OdeKafkaProperties.class,
         RawEncodedJsonTopics.class,
-        JsonTopics.class
+        JsonTopics.class,
+        DeadLetterPublisher.class
     },
     properties = {
         "ode.kafka.topics.asn1.decoder-output=topic.Asn1DecoderOutputRouterApprovalTest",

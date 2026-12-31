@@ -3,7 +3,8 @@ package us.dot.its.jpo.ode.kafka.listeners;
 import static net.javacrumbs.jsonunit.JsonMatchers.jsonEquals;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.xml.XmlMapper;
@@ -15,6 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.assertj.core.util.Arrays;
 import org.junit.jupiter.api.Disabled;
@@ -49,7 +51,8 @@ import us.dot.its.jpo.ode.util.JsonUtils;
     classes = {KafkaProperties.class, JsonTopics.class, Asn1CoderTopics.class,
         KafkaConsumerConfig.class, KafkaProducerConfig.class, RawEncodedJsonTopics.class,
         Asn1CoderTopics.class, OdeKafkaProperties.class, Asn1DecodedDataRouter.class,
-        SerializationConfig.class, TestMetricsConfig.class, UDPReceiverProperties.class},
+        SerializationConfig.class, TestMetricsConfig.class, UDPReceiverProperties.class,
+        DeadLetterPublisher.class},
     properties = {"ode.kafka.disabled-topics="})
 @EnableConfigurationProperties
 @DirtiesContext
@@ -558,26 +561,69 @@ class Asn1DecodedDataRouterTest {
     testConsumer.close();
   }
 
+  
   @Test
-  void testAsn1DecodedDataRouterException() {
+  void testAsn1DecodedDataRouterFailure() {
+
+    String asn1DecoderOutputDlqName = DeadLetterPublisher.dlqName(asn1CoderTopics.getDecoderOutput());
+    String[] topics = Arrays.array(asn1DecoderOutputDlqName);
+    embeddedKafka.addTopicsWithResults(topics);
+
     String baseTestData =
         loadFromResource("us/dot/its/jpo/ode/services/asn1/decoder-output-failed-encoding.xml");
 
+    var consumerProps = KafkaTestUtils.consumerProps(embeddedKafka, "failedDecoderTest", false);
+    var consumerFactory = new DefaultKafkaConsumerFactory<>(consumerProps, new StringDeserializer(),
+        new StringDeserializer());
+    var testConsumer = consumerFactory.createConsumer();
+    embeddedKafka.consumeFromEmbeddedTopics(testConsumer, true, topics);
+
     var uniqueKey = UUID.randomUUID().toString();
-    ConsumerRecord<String, String> consumedRecord =
-        new ConsumerRecord<>(asn1CoderTopics.getDecoderOutput(), 0, 0L, uniqueKey, baseTestData);
+    kafkaStringTemplate.send(asn1CoderTopics.getDecoderOutput(), uniqueKey, baseTestData);
 
-    Asn1DecodedDataRouter router =
-        new Asn1DecodedDataRouter(kafkaStringTemplate, jsonTopics, simpleXmlMapper);
+    var consumedRecord = KafkaTestUtils.getSingleRecord(testConsumer, asn1DecoderOutputDlqName);
 
-    Exception exception =
-        assertThrows(Asn1DecodedDataRouter.Asn1DecodedDataRouterException.class, () -> {
-          router.listen(consumedRecord);
-        });
+    assertTrue(consumedRecord.value().contains("INVALID_DATA_TYPE_ERROR"));
+    assertEquals(uniqueKey, consumedRecord.key());
+    assertEquals(asn1CoderTopics.getDecoderOutput(), header(consumedRecord, "source-topic"));
+    assertEquals(Asn1DecodedDataRouter.Asn1DecodedDataRouterException.class.getName(),
+        header(consumedRecord, "failure-type"));
+    testConsumer.close();
+  }
 
-    assertEquals("Error processing decoded message with code INVALID_DATA_TYPE_ERROR and message "
-        + "failed ASN.1 binary decoding of element MessageFrame: more data expected. Successfully decoded 0 bytes.",
-        exception.getMessage());
+  @Test
+  void testAsn1DecodedDataRouterMissingMessageFrameFailure() {
+
+    String asn1DecoderOutputDlqName = DeadLetterPublisher.dlqName(asn1CoderTopics.getDecoderOutput());
+    String[] topics = Arrays.array(asn1DecoderOutputDlqName);
+    embeddedKafka.addTopicsWithResults(topics);
+
+    // valid XML, but the payload data has no MessageFrame, so conversion throws JSONException
+    String baseTestData = "<OdeAsn1Data><metadata></metadata><payload><data>"
+        + "<notAMessageFrame>1</notAMessageFrame></data></payload></OdeAsn1Data>";
+
+    var consumerProps =
+        KafkaTestUtils.consumerProps(embeddedKafka, "missingMessageFrameTest", false);
+    var consumerFactory = new DefaultKafkaConsumerFactory<>(consumerProps, new StringDeserializer(),
+        new StringDeserializer());
+    var testConsumer = consumerFactory.createConsumer();
+    embeddedKafka.consumeFromEmbeddedTopics(testConsumer, true, topics);
+
+    var uniqueKey = UUID.randomUUID().toString();
+    kafkaStringTemplate.send(asn1CoderTopics.getDecoderOutput(), uniqueKey, baseTestData);
+
+    var consumedRecord = KafkaTestUtils.getSingleRecord(testConsumer, asn1DecoderOutputDlqName);
+
+    assertEquals(baseTestData, consumedRecord.value());
+    assertEquals(uniqueKey, consumedRecord.key());
+    assertEquals(org.json.JSONException.class.getName(), header(consumedRecord, "failure-type"));
+    testConsumer.close();
+  }
+
+  private String header(ConsumerRecord<String, String> consumerRecord, String name) {
+    Header header = consumerRecord.headers().lastHeader(name);
+    assertNotNull(header, "missing header " + name);
+    return new String(header.value(), StandardCharsets.UTF_8);
   }
 
   private String loadFromResource(String resourcePath) {
