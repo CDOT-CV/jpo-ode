@@ -119,10 +119,16 @@ public class Asn1DecodedDataRouter {
   private void routeMessageFrame(ConsumerRecord<String, String> consumerRecord, String... topics)
       throws XmlUtils.XmlUtilsException {
     log.debug("routeMessageFrame to topics: {}", String.join(", ", topics));
-    OdeMessageFrameData odeMessageFrameData =
-        OdeMessageFrameDataCreatorHelper.createOdeMessageFrameData(
+    
+    OdeMessageFrameData odeMessageFrameData;
+    try {
+      odeMessageFrameData = OdeMessageFrameDataCreatorHelper.createOdeMessageFrameData(
             consumerRecord.value(), 
             simpleXmlMapper);
+    } catch (RuntimeException e) {
+      throw new XmlUtilsException("Failed to convert MessageFrame", e);
+    }
+
     String dataStr = JsonUtils.toJson(odeMessageFrameData, false);
     for (String topic : topics) {
       kafkaTemplate.send(topic, consumerRecord.key(), dataStr);
