@@ -41,12 +41,7 @@ public class DeadLetterPublisher {
         .add("failure-message",
             bytes(String.valueOf(NestedExceptionUtils.getMostSpecificCause(e).getMessage())));
 
-    kafkaTemplate.send(deadLetter).whenComplete((result, ex) -> {
-      if (ex != null) {
-        log.error("Failed to publish record from {} to dead letter topic {}",
-            failedRecord.topic(), dlqTopic, ex);
-      }
-    });
+    kafkaTemplate.send(deadLetter).orTimeout(30, TimeUnit.SECONDS).join();
   }
 
   /**
